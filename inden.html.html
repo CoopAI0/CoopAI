@@ -1,0 +1,2835 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CoopAI</title>
+<style>
+:root {
+  --bg: #000;
+  --s1: #161618;
+  --s2: #202023;
+  --s3: #2b2b2f;
+  --line: #2a2a2e;
+  --text: #f5f5f8;
+  --muted: #b4b4be;
+  --blue: #0a84ff;
+  color-scheme: dark;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  position: relative;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+svg {
+  flex: none;
+}
+
+/* Tam ekranı kapsayan sabit arka plan ve aura katmanı */
+.aura {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .68;
+  transition: opacity .6s ease;
+  animation: hueShift 22s linear infinite;
+  background: var(--bg);
+}
+
+.aura i {
+  position: absolute;
+  width: 72vmax;
+  height: 72vmax;
+  max-width: 740px;
+  max-height: 740px;
+  border-radius: 50%;
+  filter: blur(92px);
+  will-change: transform;
+}
+
+.aura i:nth-child(1) {
+  left: -25%;
+  bottom: -25%;
+  background: #0a84ff;
+  animation: d1 15s ease-in-out infinite alternate;
+}
+
+.aura i:nth-child(2) {
+  right: -30%;
+  bottom: -18%;
+  background: #ff2d95;
+  animation: d2 19s ease-in-out infinite alternate;
+}
+
+.aura i:nth-child(3) {
+  left: 15%;
+  bottom: -38%;
+  background: #00e5a8;
+  opacity: .75;
+  animation: d3 23s ease-in-out infinite alternate;
+}
+
+.aura i:nth-child(4) {
+  right: -25%;
+  top: -35%;
+  background: #ffb800;
+  opacity: .6;
+  animation: d4 27s ease-in-out infinite alternate;
+}
+
+body.live .aura {
+  opacity: .95;
+}
+
+@keyframes hueShift {
+  0% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(180deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+@keyframes d1 { to { transform: translate(38vw, -20vh) scale(1.22); } }
+@keyframes d2 { to { transform: translate(-42vw, -14vh) scale(.88); } }
+@keyframes d3 { to { transform: translate(24vw, -26vh) scale(1.3); } }
+@keyframes d4 { to { transform: translate(-30vw, 22vh) scale(1.18); } }
+
+/* Ana uygulama kapsayıcısı */
+.app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.view {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.view.on {
+  display: flex;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.top-right-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(28, 28, 32, .72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+
+.top-right-group .circle {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: 0;
+}
+
+.chat-more-menu {
+  position: fixed;
+  top: 62px;
+  right: 16px;
+  width: min(240px, calc(100% - 32px));
+  background: rgba(28, 28, 32, .94);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 24px;
+  padding: 8px;
+  z-index: 45;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .65);
+}
+
+.chat-more-menu.on {
+  display: flex;
+}
+
+.chat-more-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.chat-more-item:active {
+  background: rgba(255, 255, 255, .1);
+}
+
+.chat-more-item.danger {
+  color: #ff453a;
+}
+
+.circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(32, 32, 36, .55);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, .09);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.circle:active {
+  background: var(--s3);
+}
+
+.model {
+  background: none;
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 18px;
+  padding: 8px 4px;
+}
+
+.model small {
+  font-size: inherit;
+  color: var(--muted);
+}
+
+.sp {
+  flex: 1;
+}
+
+.pop {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  width: min(300px, calc(100% - 32px));
+  background: rgba(44, 44, 50, .68);
+  -webkit-backdrop-filter: blur(34px) saturate(1.6);
+  backdrop-filter: blur(34px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  border-radius: 28px;
+  padding: 8px;
+  z-index: 20;
+  display: none;
+}
+
+.pop.on {
+  display: block;
+}
+
+.pop button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 12px;
+  border-radius: 18px;
+  align-items: flex-start;
+}
+
+.pop button:active, .pop button.sel {
+  background: rgba(255, 255, 255, .12);
+}
+
+.pop b {
+  display: block;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.pop span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pop i {
+  width: 20px;
+  color: var(--blue);
+  font-style: normal;
+  margin-top: 2px;
+}
+
+#msgs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px max(16px, calc((100% - 820px) / 2)) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.u {
+  align-self: flex-end;
+  max-width: 85%;
+  background: rgba(34, 34, 40, .86);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, .14);
+  padding: 12px 16px;
+  border-radius: 22px;
+  border-bottom-right-radius: 8px;
+  color: #ffffff;
+  font-weight: 450;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+  animation: in .25s ease-out;
+}
+
+.u-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.u-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06);
+}
+
+.b {
+  animation: in .3s ease-out;
+  background: rgba(14, 14, 18, .64);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 20px;
+  padding: 14px 16px;
+  color: #f7f7fb;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65);
+}
+
+.b.reveal-stream {
+  animation: revealStartToEnd .55s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.b.reveal-stream > * {
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+  animation: pieceReveal .48s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+
+.b.reveal-stream > *:nth-child(1) { animation-delay: .04s; }
+.b.reveal-stream > *:nth-child(2) { animation-delay: .12s; }
+.b.reveal-stream > *:nth-child(3) { animation-delay: .20s; }
+.b.reveal-stream > *:nth-child(4) { animation-delay: .28s; }
+.b.reveal-stream > *:nth-child(5) { animation-delay: .36s; }
+.b.reveal-stream > *:nth-child(n+6) { animation-delay: .44s; }
+
+@keyframes revealStartToEnd {
+  from { opacity: .15; }
+  to { opacity: 1; }
+}
+
+@keyframes pieceReveal {
+  0% { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+  65% { opacity: .9; filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+.bw {
+  align-self: stretch;
+}
+
+.acts {
+  display: flex;
+  gap: 2px;
+  margin: 6px 0 0 -8px;
+}
+
+.acts .ib {
+  color: var(--muted);
+  width: 38px;
+  height: 38px;
+}
+
+.gen-img-card {
+  margin-top: 10px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(24, 24, 28, .85);
+  border: 1px solid rgba(255, 255, 255, .1);
+  max-width: 440px;
+}
+
+.gen-img-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: cover;
+}
+
+.gen-img-cap {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spell-confirm-box {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spell-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.spell-btn {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .08);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background .2s, transform .15s;
+}
+
+.spell-btn.yes {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.spell-btn:active {
+  transform: scale(.97);
+}
+
+.spell-btn:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+@keyframes in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.b {
+  align-self: stretch;
+  line-height: 1.72;
+  letter-spacing: .005em;
+}
+
+.u, .b {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 16px;
+}
+
+.tx {
+  white-space: pre-wrap;
+  color: #f7f7fb;
+  font-weight: 400;
+}
+
+.err {
+  align-self: center;
+  color: #ff6b61;
+  font-size: 14px;
+  text-align: center;
+}
+
+.dots span {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: bl 1s infinite;
+}
+
+.dots span:nth-child(2) { animation-delay: .15s; }
+.dots span:nth-child(3) { animation-delay: .3s; }
+
+@keyframes bl {
+  0%, 60%, 100% { opacity: .25; }
+  30% { opacity: 1; }
+}
+
+.hero {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty .hero {
+  display: flex;
+}
+
+.empty #msgs {
+  display: none;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(52px, 10vw, 76px);
+  font-weight: 500;
+  letter-spacing: -.035em;
+}
+
+.hero h1 span {
+  background: linear-gradient(90deg, #00b8ff, #0a84ff, #7a5af8, #00b8ff);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sh 7s linear infinite;
+}
+
+@keyframes sh {
+  to { background-position: 200% 0; }
+}
+
+.comp {
+  flex-shrink: 0;
+  margin: 0 auto 12px;
+  width: calc(100% - 24px);
+  max-width: 860px;
+  background: rgba(30, 30, 36, .62);
+  -webkit-backdrop-filter: blur(32px) saturate(1.6);
+  backdrop-filter: blur(32px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 30px;
+  padding: 14px 14px 12px 18px;
+  transition: border-color .3s, box-shadow .3s;
+}
+
+.comp:focus-within {
+  border-color: rgba(90, 150, 255, .55);
+  box-shadow: 0 0 0 1px rgba(10, 132, 255, .2), 0 10px 44px rgba(10, 132, 255, .28);
+}
+
+#files {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#files:not(:empty) {
+  margin-bottom: 10px;
+}
+
+.chip {
+  background: var(--s3);
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-size: 13px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+}
+
+.chip button {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  padding: 0;
+}
+
+.img-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, .11);
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 7px 10px 7px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.img-mode-chip .x-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  border: 0;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.img-ratio-bar {
+  margin-top: 8px;
+  display: none;
+}
+
+.img-ratio-bar.on {
+  display: block;
+}
+
+.img-ratio-btn {
+  width: 100%;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .11);
+  border-radius: 16px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.img-ratio-btn:active {
+  background: rgba(255, 255, 255, .13);
+}
+
+.ratio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ratio-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 18px;
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 16px;
+}
+
+.ratio-opt.sel {
+  background: rgba(10, 132, 255, .16);
+  border-color: rgba(10, 132, 255, .55);
+}
+
+.ratio-opt small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.ratio-opt .chk {
+  color: var(--blue);
+  display: inline-flex;
+}
+
+textarea {
+  width: 100%;
+  resize: none;
+  max-height: 150px;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.4;
+  padding: 2px 0 10px;
+}
+
+textarea::placeholder {
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ib {
+  background: none;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.ib:active {
+  background: var(--s3);
+}
+
+.ib.rec {
+  color: #ff453a;
+}
+
+#send {
+  background: var(--blue);
+  color: #fff;
+  display: none;
+}
+
+#send.on {
+  display: grid;
+}
+
+#send:disabled {
+  opacity: .5;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .4);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  z-index: 30;
+  display: none;
+}
+
+.scrim.on {
+  display: block;
+}
+
+.side {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(100%, 440px);
+  background: rgba(10, 10, 12, .78);
+  -webkit-backdrop-filter: blur(36px) saturate(1.5);
+  backdrop-filter: blur(36px) saturate(1.5);
+  z-index: 40;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-102%);
+  transition: transform .25s;
+}
+
+.side.on {
+  transform: none;
+}
+
+.side header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.side h2 {
+  margin: 0 auto 0 6px;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: 999px;
+  font-size: 17px;
+}
+
+.nav.act {
+  background: rgba(255, 255, 255, .1);
+}
+
+.nav:active {
+  background: var(--s3);
+}
+
+.lab {
+  color: var(--muted);
+  font-size: 15px;
+  padding: 0 14px;
+  margin: 22px 0 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lab button {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  padding: 0;
+}
+
+#list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.ch {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 12px 14px;
+  font-size: 16px;
+  border-radius: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ch:active, .ch.act {
+  background: rgba(255, 255, 255, .09);
+}
+
+.sw {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  margin-bottom: 2px;
+}
+
+.del {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: #ff453a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.xdel {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+}
+
+@media (hover: hover) {
+  .sw:hover .xdel {
+    opacity: .8;
+  }
+}
+
+#q {
+  display: none;
+  width: 100%;
+  margin: 0 0 8px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 11px 16px;
+  font: inherit;
+  outline: 0;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.up {
+  margin-left: auto;
+  background: #1d3a9e;
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 20px;
+  font-size: 16px;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 860px;
+  margin: 0 auto;
+  max-height: 88%;
+  overflow-y: auto;
+  background: rgba(30, 30, 36, .88);
+  -webkit-backdrop-filter: blur(36px) saturate(1.6);
+  backdrop-filter: blur(36px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-bottom: 0;
+  border-radius: 30px 30px 0 0;
+  z-index: 50;
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(105%);
+  transition: transform .25s;
+}
+
+.sheet.on {
+  transform: none;
+}
+
+.grab {
+  width: 56px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--s3);
+  margin: 0 auto 16px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tile {
+  background: rgba(255, 255, 255, .1);
+  border: 0;
+  border-radius: 28px;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.item {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 14px 8px;
+}
+
+.item b {
+  display: block;
+  font-weight: 400;
+  font-size: 18px;
+}
+
+.item span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.lib {
+  padding: 0 max(16px, calc((100% - 820px) / 2)) 24px;
+  overflow-y: auto;
+}
+
+.lib h3 {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 22px 0 12px;
+}
+
+.card {
+  background: rgba(255, 255, 255, .07);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 24px;
+  padding: 22px;
+  color: var(--muted);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--s3);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+.toast.on {
+  opacity: 1;
+}
+
+.toast button {
+  background: none;
+  border: 0;
+  color: #6cb2ff;
+  margin-left: 14px;
+  font-weight: 600;
+  padding: 0;
+}
+
+.sheet.tall {
+  height: 90%;
+}
+
+.sheet h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+
+.shd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px 14px;
+}
+
+.shd .circle {
+  width: 40px;
+  height: 40px;
+}
+
+.glab {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 20px 8px 8px;
+}
+
+.group {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.srow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 16px 16px;
+  font-size: 16px;
+  position: relative;
+}
+
+.srow + .srow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 52px;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, .07);
+}
+
+.srow:active {
+  background: rgba(255, 255, 255, .06);
+}
+
+.srow .chev {
+  margin-left: auto;
+  color: var(--muted);
+  display: inline-flex;
+}
+
+.srow-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.srow-sub small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tg {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  flex: none;
+  margin-left: auto;
+}
+
+.tg input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.tg i {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .18);
+  transition: background .2s;
+}
+
+.tg i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .2s;
+}
+
+.tg input:checked + i {
+  background: var(--blue);
+}
+
+.tg input:checked + i::after {
+  transform: translateX(20px);
+}
+
+.tg input:focus-visible + i {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.b > * + * {
+  margin-top: 10px;
+}
+
+.tx {
+  white-space: pre-wrap;
+}
+
+.code {
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(14, 14, 18, .72);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+
+.chd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px 5px 14px;
+  background: rgba(255, 255, 255, .06);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chd b {
+  font-weight: 500;
+  margin-right: auto;
+}
+
+.chd button {
+  background: none;
+  border: 0;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.chd button:active {
+  background: rgba(255, 255, 255, .12);
+}
+
+.code pre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+  color: #dfe3ea;
+  tab-size: 2;
+}
+
+.pv {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: none;
+  flex-direction: column;
+  background: rgba(8, 8, 10, .88);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+
+.pv.on {
+  display: flex;
+}
+
+.pvh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.pvh b {
+  font-weight: 500;
+  font-size: 18px;
+  margin-right: auto;
+}
+
+.seg {
+  display: flex;
+  background: rgba(255, 255, 255, .1);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.seg button {
+  background: none;
+  border: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.seg button.on {
+  background: rgba(255, 255, 255, .18);
+  color: var(--text);
+}
+
+.pvf {
+  flex: 1;
+  min-height: 0;
+  margin: 0 auto 14px;
+  width: calc(100% - 24px);
+  max-width: calc(100% - 24px);
+  background: #fff;
+  border: 0;
+  border-radius: 22px;
+  transition: width .25s;
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  display: grid;
+  place-items: center;
+  transition: opacity .65s ease, visibility .65s ease;
+}
+
+.splash.out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sp-in {
+  text-align: center;
+  transform: translateY(-28px);
+}
+
+.sp-star {
+  width: 96px;
+  height: 96px;
+  filter: drop-shadow(0 0 34px rgba(10, 132, 255, .65));
+  animation: pop 1s cubic-bezier(.2, .9, .2, 1) both;
+}
+
+@keyframes pop {
+  from { transform: scale(.15) rotate(-140deg); opacity: 0; }
+  55% { opacity: 1; }
+}
+
+.sp-t {
+  margin-top: 22px;
+  font-size: 46px;
+  font-weight: 500;
+  letter-spacing: -.03em;
+  animation: fup .75s .35s both;
+}
+
+@keyframes fup {
+  from { opacity: 0; transform: translateY(16px); letter-spacing: .18em; }
+}
+
+.sp-t span {
+  background: linear-gradient(90deg, #00b8ff, #0a84ff, #7a5af8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Sohbet öncesi tek seferlik API anahtarı katmanı */
+.key-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .72);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+.key-gate.on {
+  display: flex;
+}
+
+.key-box {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(28, 28, 34, .92);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 28px;
+  padding: 24px 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .65);
+}
+
+.key-box h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.key-box p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.key-inp {
+  width: 100%;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 13px 14px;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  outline: 0;
+}
+
+.key-inp:focus {
+  border-color: var(--blue);
+}
+
+.key-save {
+  margin-top: 14px;
+  width: 100%;
+  background: var(--blue);
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #fff;
+}
+
+@media (min-width: 700px) {
+  .u, .b { font-size: 17px; }
+  .comp { border-radius: 34px; }
+  .sheet { border-radius: 34px; }
+}
+
+@media (min-width: 1000px) {
+  .side {
+    transform: none;
+    width: 320px;
+    border-right: 1px solid rgba(255, 255, 255, .08);
+    z-index: 10;
+  }
+  .app {
+    margin-left: 320px;
+    max-width: none;
+    width: calc(100% - 320px);
+  }
+  #openSide, #closeSide, [data-side] {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .seg { display: none; }
+}
+
+@media (max-width: 380px) {
+  .tile { height: 96px; font-size: 15px; }
+  .tiles { gap: 8px; }
+  .sp-t { font-size: 38px; }
+}
+
+@media (max-height: 520px) {
+  .hero h1 { font-size: 40px; }
+  .top { padding: 6px 16px; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+textarea:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<div class="app" id="app">
+  <section class="view on" id="chatView">
+    <div class="top">
+      <button class="circle" data-ic="menu" id="openSide" aria-label="Menü"></button>
+      <button class="model" id="modelBtn">CoopAI <small id="modeName">Otomatik</small><span data-ic="down" data-s="18"></span></button>
+      <span class="sp"></span>
+      <div class="top-right-group">
+        <button class="circle" data-ic="edit" id="newTop" aria-label="Yeni sohbet"></button>
+        <button class="circle" data-ic="dots" id="chatMoreBtn" aria-label="Sohbet seçenekleri"></button>
+      </div>
+      <div class="pop" id="pop"></div>
+      <div class="chat-more-menu" id="chatMoreMenu" role="menu">
+        <button type="button" class="chat-more-item" id="cmShare" data-ic="share" data-s="20"><span>Paylaş</span></button>
+        <button type="button" class="chat-more-item" id="cmPin" data-ic="filter" data-s="20"><span>Sabitle</span></button>
+        <button type="button" class="chat-more-item" id="cmRename" data-ic="edit" data-s="20"><span>Yeniden adlandır</span></button>
+        <button type="button" class="chat-more-item danger" id="cmDelete" data-ic="trash" data-s="20"><span>Sil</span></button>
+      </div>
+    </div>
+    <div class="hero"><h1>Coop<span>AI</span></h1></div>
+    <div id="msgs" aria-live="polite"></div>
+    <div class="comp">
+      <div id="imgModeBar" style="display:none">
+        <div class="img-mode-chip" id="imgModeChip">
+          <span data-ic="image" data-s="16"></span>
+          <span>Görüntü</span>
+          <button type="button" class="x-btn" id="exitImgMode" aria-label="Görüntü modunu kapat"></button>
+        </div>
+      </div>
+      <div id="files"></div>
+      <textarea id="inp" rows="1" placeholder="CoopAI’a bir şey sor" aria-label="Mesaj"></textarea>
+      <div class="row">
+        <button class="ib" data-ic="plus" data-s="28" id="plus" aria-label="Ekle"></button>
+        <span class="sp"></span>
+        <button class="ib" data-ic="mic" id="mic" aria-label="Sesle yaz"></button>
+        <button class="ib" data-ic="up" id="send" aria-label="Gönder"></button>
+      </div>
+      <div class="img-ratio-bar" id="imgRatioBar">
+        <button type="button" class="img-ratio-btn" id="imgRatioBtn">
+          <span data-ic="canvas" data-s="16"></span>
+          <span id="imgRatioLabel">1:1 Kare</span>
+          <span data-ic="down" data-s="16"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="libView">
+    <div class="top">
+      <button class="circle" data-ic="menu" data-side aria-label="Menü"></button>
+      <span class="sp" style="text-align:center;font-size:19px;font-weight:500">Kitaplık</span>
+      <button class="circle" data-ic="edit" data-new aria-label="Yeni sohbet"></button>
+    </div>
+    <div class="lib">
+      <h3>Belgeler</h3><div class="card">Oluşturduğun belgeler burada görünür.</div>
+      <h3>Medya içerikleri</h3><div class="card">Yüklediğin fotoğraflar burada görünür.</div>
+    </div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="side" id="side" aria-label="Menü">
+  <header>
+    <h2>CoopAI</h2>
+    <button class="circle" data-ic="search" id="sBtn" aria-label="Ara"></button>
+    <button class="circle" data-ic="close" id="closeSide" aria-label="Kapat"></button>
+  </header>
+  <input id="q" placeholder="Sohbetlerde ara" aria-label="Sohbetlerde ara">
+  <button class="nav act" data-ic="edit" data-new>Yeni sohbet</button>
+  <button class="nav" data-ic="grid" id="goLib">Kitaplık</button>
+  <button class="nav" data-ic="image" data-soon>Resimler</button>
+  <button class="nav" data-ic="clock" data-soon>Planlanan</button>
+  <button class="nav" data-ic="tune" data-soon>Özelleştir</button>
+  <button class="nav" data-ic="video" data-soon>Videolar</button>
+  <div class="lab">Not defterleri</div>
+  <button class="nav" data-ic="plus" data-soon>Yeni not defteri</button>
+  <div class="lab">Tümü <button data-ic="filter" data-s="20" data-soon aria-label="Filtre"></button></div>
+  <div id="list"></div>
+  <div class="foot">
+    <div class="av"><svg width="22" height="22" viewBox="0 0 100 100"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b30"/><stop offset=".4" stop-color="#ffcc00"/><stop offset=".65" stop-color="#00d084"/><stop offset="1" stop-color="#0a84ff"/></linearGradient></defs><path fill="url(#sg)" d="M50 2C54 28 72 46 98 50 72 54 54 72 50 98 46 72 28 54 2 50 28 46 46 28 50 2Z"/></svg></div>
+    <span id="fName" style="font-size:18px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">Misafir</span>
+    <button class="up" data-soon>Yükselt</button>
+  </div>
+</aside>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div class="tiles">
+    <button class="tile" data-ic="image" data-s="30" id="tPhoto">Fotoğraflar</button>
+    <button class="tile" data-ic="camera" data-s="30" id="tCam">Kamera</button>
+    <button class="tile" data-ic="clip" data-s="30" id="tFile">Dosyalar</button>
+  </div>
+  <button class="item" data-ic="image" id="genImageItem"><div><b>Görüntü oluşturun</b><span>Görselleştirin ve düzenleyin</span></div></button>
+  <button class="item" data-ic="video" data-soon><div><b>Videolar oluşturun</b><span>Fikirlerinizi hayata geçirin</span></div></button>
+  <button class="item" data-ic="music" data-soon><div><b>Müzik üretin</b><span>Ses parçaları oluşturun</span></div></button>
+  <button class="item" data-ic="canvas" data-soon><div><b>Canvas</b><span>Kod yazın, metin oluşturun veya slayt hazırlayın.</span></div></button>
+  <button class="item" data-ic="atom" data-soon><div><b>Deep Research</b><span>Ayrıntılı raporlar alın</span></div></button>
+  <button class="item" data-ic="book" data-soon><div><b>Öğrenme Rehberi</b><span>Adım adım yardım alın</span></div></button>
+</div>
+
+<div class="sheet" id="ratioSheet" role="dialog" aria-modal="true" aria-label="Görsel boyutu seç">
+  <div class="grab"></div>
+  <div class="shd">
+    <h2>Görsel boyutu seç</h2>
+    <button type="button" class="circle" data-ic="close" id="ratioClose" aria-label="Kapat"></button>
+  </div>
+  <div class="ratio-list" id="ratioList"></div>
+</div>
+
+<div class="sheet tall" id="setSheet">
+  <div class="grab"></div>
+  <div class="shd">
+    <button class="circle" data-ic="close" id="setClose" aria-label="Kapat"></button>
+    <h2>Ayarlar</h2>
+    <button class="circle" data-ic="info" id="about" aria-label="Hakkında"></button>
+  </div>
+
+  <div class="group">
+    <button class="srow" id="acct" data-ic="user">
+      <div class="srow-sub">
+        <span id="acctTxt">Misafir</span>
+        <small id="acctSub">Misafir oturumu aktif</small>
+      </div>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+  </div>
+
+  <div class="group" style="margin-top:16px">
+    <button class="srow" data-ic="tune" data-soon>
+      <div class="srow-sub">
+        <span>CoopAI’yi özelleştir</span>
+        <small>Kişilik, bellek ve yanıt tarzı</small>
+      </div>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+  </div>
+
+  <div class="group" style="margin-top:16px">
+    <button class="srow" data-ic="tune" id="genBtn">
+      <span>Genel</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+    <button class="srow" data-ic="clock" data-soon>
+      <span>Bildirimler</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+    <button class="srow" data-ic="mic" id="voiceSetBtn">
+      <span>Sesli İletişim</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+    <button class="srow" data-ic="filter" data-soon>
+      <span>Güvenlik ve esenlik</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+    <button class="srow" data-ic="grid" data-soon>
+      <span>Uzaktan kontrol</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+    <button class="srow" data-ic="clip" data-soon>
+      <span>Depolama</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+    <button class="srow" id="clearAll" data-ic="trash">
+      <span id="clearTxt">Veri kontrolleri · Tüm sohbetleri sil</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+    <button class="srow" data-ic="flag" data-soon>
+      <span>Reklam denetimleri</span>
+      <span class="chev" data-ic="down" data-s="18" style="transform:rotate(-90deg)"></span>
+    </button>
+  </div>
+
+  <div class="glab">Görünüm ve tercihler</div>
+  <div class="group">
+    <div class="srow" data-ic="tune">
+      Arka plan animasyonu
+      <label class="tg"><input type="checkbox" id="tAura" checked aria-label="Arka plan animasyonu"><i></i></label>
+    </div>
+  </div>
+</div>
+
+<div class="key-gate" id="keyGate" role="dialog" aria-modal="true" aria-labelledby="keyGateTitle">
+  <div class="key-box">
+    <h2 id="keyGateTitle">Gemini API Anahtarı</h2>
+    <p>Sohbete başlamadan önce bu tarayıcı için tek seferlik Gemini API anahtarınızı girin.</p>
+    <input type="password" class="key-inp" id="keyInput" placeholder="Gemini API anahtarını yapıştırın" autocomplete="off" spellcheck="false">
+    <button type="button" class="key-save" id="keySaveBtn">Kaydet ve Başla</button>
+  </div>
+</div>
+
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="sp-in">
+    <svg class="sp-star" viewBox="0 0 100 100"><defs><linearGradient id="sp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b30"/><stop offset=".35" stop-color="#ffcc00"/><stop offset=".6" stop-color="#00d084"/><stop offset=".85" stop-color="#0a84ff"/><stop offset="1" stop-color="#7a5af8"/></linearGradient></defs><path fill="url(#sp)" d="M50 2C54 28 72 46 98 50 72 54 54 72 50 98 46 72 28 54 2 50 28 46 46 28 50 2Z"/></svg>
+    <div class="sp-t">Coop<span>AI</span></div>
+  </div>
+</div>
+
+<div class="pv" id="pv" role="dialog" aria-modal="true" aria-label="Önizleme">
+  <div class="pvh"><b>Önizleme</b><div class="seg" id="pvSeg"><button data-k="phone">Telefon</button><button data-k="tablet">Tablet</button><button data-k="full" class="on">Tam</button></div><button class="circle" data-ic="close" id="pvClose" aria-label="Kapat"></button></div>
+  <iframe class="pvf" id="pvf" title="Önizleme" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+</div>
+
+<input type="file" id="fPhoto" accept="image/*" hidden multiple>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fFile" hidden multiple>
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL = "";
+const GEMINI_MODEL = "gemini-3-flash-preview";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const I = {
+  menu:'<path d="M4 8h16M4 16h16"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', up:'<path d="M12 19V5M5 12l7-7 7 7"/>', down:'<path d="M6 9l6 6 6-6"/>',
+  mic:'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  grid:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  tune:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
+  filter:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>', camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  clip:'<path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.3 3.3 0 014.7 4.7L9.2 17.2a1.7 1.7 0 01-2.4-2.4L14 7.5"/>',
+  music:'<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  canvas:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H7a3 3 0 00-3 3v9M14 14v2M13 15h2"/>',
+  atom:'<circle cx="12" cy="12" r="9"/><path d="M5 5c4-1 10 5 14 14M19 5c-4-1-10 5-14 14"/>',
+  book:'<path d="M12 7c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 5 14 5.5 12 7zM12 7v13"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V7a3 3 0 013-3h8"/>',
+  share:'<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/>',
+  thumbup:'<path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 012 2.5L12.5 10H19a2 2 0 012 2.3l-1.2 6A2 2 0 0117.8 20H7"/>',
+  thumbdown:'<path d="M7 13V4H4v9zM7 13l4 7a2 2 0 002-2.5L12.5 14H19a2 2 0 002-2.3l-1.2-6A2 2 0 0017.8 4H7"/>',
+  dots:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  flag:'<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>',
+  play:'<path d="M8 5l11 7-11 7z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  check:'<path d="M5 12l5 5L20 7"/>'
+};
+const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n] || ""}</svg>`;
+$$("[data-ic]").forEach(e => e.insertAdjacentHTML("afterbegin", ic(e.dataset.ic, +(e.dataset.s || 22))));
+$$("span[data-ic]").forEach(e => e.style.display = "inline-flex");
+
+// --- Kalıcı veri ve misafir durumu ---
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+const KEY_STORAGE_NAME = "coopai.gemini.apiKey";
+function getGeminiApiKey(){
+  try{
+    return String(localStorage.getItem(KEY_STORAGE_NAME) || "").trim();
+  }catch(_){
+    return "";
+  }
+}
+function saveGeminiApiKey(val){
+  const clean = String(val || "").trim();
+  if(!clean) return false;
+  try{
+    localStorage.setItem(KEY_STORAGE_NAME, clean);
+  }catch(_){}
+  return true;
+}
+function checkKeyGate(){
+  const gate = $("#keyGate");
+  if(!gate) return;
+  if(!getGeminiApiKey()){
+    gate.classList.add("on");
+    setTimeout(() => {
+      const ki = $("#keyInput");
+      if(ki) ki.focus();
+    }, 60);
+  }else{
+    gate.classList.remove("on");
+  }
+}
+function ensureApiKeyBeforeRequest(){
+  const k = getGeminiApiKey();
+  if(!k){
+    checkKeyGate();
+    throw new Error("Önce Gemini API anahtarınızı girin.");
+  }
+  return k;
+}
+
+let chats = store.get("coopai.guest.chats", []), cur = null, mode = 0, files = [], busy = false;
+const MODES = [
+  ["Otomatik","Soruna göre en uygun mod"],
+  ["Günlük işlerde yardım","Hızlı ve pratik yanıtlar"],
+  ["Daha ayrıntılı analiz","Derinlemesine düşünme"],
+  ["Kodlama ve karmaşık görevler","Kod ve çok adımlı işler"]
+];
+
+function toast(t, act){
+  const e = $("#toast"); e.textContent = t;
+  if(act){ const b = document.createElement("button"); b.textContent = act.label; b.onclick = () => { act.fn(); e.classList.remove("on"); }; e.appendChild(b); }
+  e.style.pointerEvents = act ? "auto" : ""; e.classList.add("on");
+  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), act ? 4500 : 1800);
+}
+$$("[data-soon]").forEach(b => b.addEventListener("click", () => toast("Çok yakında")));
+
+// --- Paneller ---
+function layer(el, on){
+  el.classList.toggle("on", on);
+  $("#scrim").classList.toggle("on", on);
+  $("#scrim").dataset.for = on ? el.id : "";
+}
+function closeAll(){
+  ["side","sheet","setSheet","ratioSheet"].forEach(i => { const el = $("#"+i); if(el) el.classList.remove("on"); });
+  $("#scrim").classList.remove("on");
+  $("#pop").classList.remove("on");
+  const mm = $("#chatMoreMenu");
+  if(mm) mm.classList.remove("on");
+}
+$("#scrim").addEventListener("click", closeAll);
+$("#openSide").addEventListener("click", () => { $("#inp").blur(); renderList(); layer($("#side"), true); });
+$$("[data-side]").forEach(b => b.addEventListener("click", () => { renderList(); layer($("#side"), true); }));
+$("#closeSide").addEventListener("click", closeAll);
+$("#plus").addEventListener("click", () => { $("#inp").blur(); layer($("#sheet"), true); });
+$("#goLib").addEventListener("click", () => { show("libView"); closeAll(); });
+$("#sBtn").addEventListener("click", () => { const q = $("#q"); q.style.display = q.style.display === "block" ? "none" : "block"; if(q.style.display === "block") q.focus(); });
+$("#q").addEventListener("input", renderList);
+function navAct(){
+  const lib = $("#libView").classList.contains("on");
+  $$(".side .nav").forEach(n => n.classList.remove("act"));
+  const a = lib ? $("#goLib") : (!cur ? $("#side [data-new]") : null); if(a) a.classList.add("act");
+}
+function show(id){ $$(".view").forEach(v => v.classList.toggle("on", v.id === id)); navAct(); }
+
+// Sohbet üst sağ üç nokta menüsü işlemleri
+$("#chatMoreBtn").addEventListener("click", ev => {
+  ev.stopPropagation();
+  $("#pop").classList.remove("on");
+  $("#chatMoreMenu").classList.toggle("on");
+});
+document.addEventListener("click", ev => {
+  if(!ev.target.closest("#pop")) $("#pop").classList.remove("on");
+  if(!ev.target.closest("#chatMoreMenu") && !ev.target.closest("#chatMoreBtn")){
+    $("#chatMoreMenu").classList.remove("on");
+  }
+});
+$("#cmShare").addEventListener("click", () => {
+  closeAll();
+  if(!cur || !cur.messages.length){ toast("Paylaşılacak sohbet yok"); return; }
+  const txt = cur.messages.map(m => (m.role === "user" ? "Misafir: " : "CoopAI: ") + m.content).join("\n\n");
+  if(navigator.share) navigator.share({title: cur.title, text: txt}).catch(() => {});
+  else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("Kopyalandı"), () => toast("Kopyalanamadı"));
+});
+$("#cmPin").addEventListener("click", () => {
+  closeAll();
+  if(!cur){ toast("Sabitlenecek sohbet yok"); return; }
+  cur.pinned = !cur.pinned;
+  chats.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  store.set("coopai.guest.chats", chats);
+  renderList();
+  toast(cur.pinned ? "Sohbet sabitlendi" : "Sabitleme kaldırıldı");
+});
+$("#cmRename").addEventListener("click", () => {
+  closeAll();
+  if(!cur){ toast("Adlandırılacak sohbet yok"); return; }
+  const nextTitle = prompt("Yeni sohbet adı:", cur.title);
+  if(nextTitle && nextTitle.trim()){
+    cur.title = nextTitle.trim().slice(0, 60);
+    store.set("coopai.guest.chats", chats);
+    renderList();
+    toast("Sohbet yeniden adlandırıldı");
+  }
+});
+$("#cmDelete").addEventListener("click", () => {
+  closeAll();
+  if(!cur){ toast("Silinecek sohbet yok"); return; }
+  delChat(cur);
+});
+
+// --- Model menüsü ---
+function renderPop(){
+  $("#pop").innerHTML = MODES.map((m, i) => `<button data-i="${i}" class="${i === mode ? "sel" : ""}"><i>${i === mode ? ic("check", 18) : ""}</i><div><b></b><span></span></div></button>`).join("");
+  $$("#pop button").forEach((b, i) => { b.querySelector("b").textContent = MODES[i][0]; b.querySelector("span").textContent = MODES[i][1];
+    b.addEventListener("click", () => { mode = i; $("#modeName").textContent = i ? MODES[i][0].split(" ")[0] : "Otomatik"; closeAll(); }); });
+}
+$("#modelBtn").addEventListener("click", ev => { ev.stopPropagation(); renderPop(); $("#pop").classList.toggle("on"); });
+document.addEventListener("click", ev => { if(!ev.target.closest("#pop")) $("#pop").classList.remove("on"); });
+
+// --- Dosya ekleme ---
+$("#tPhoto").addEventListener("click", () => $("#fPhoto").click());
+$("#tCam").addEventListener("click", () => $("#fCam").click());
+$("#tFile").addEventListener("click", () => $("#fFile").click());
+["fPhoto","fCam","fFile"].forEach(id => $("#"+id).addEventListener("change", ev => {
+  [...ev.target.files].forEach(f => {
+    if(f.size > 4e6){ toast("Dosya 4 MB’dan büyük olamaz"); return; }
+    const r = new FileReader();
+    r.onload = () => {
+      const dataUrl = String(r.result || "");
+      files.push({
+        name: f.name,
+        type: f.type,
+        data: dataUrl.split(",")[1],
+        previewUrl: (f.type && f.type.startsWith("image/")) ? dataUrl : ""
+      });
+      renderFiles();
+    };
+    r.readAsDataURL(f);
+  });
+  ev.target.value = ""; closeAll();
+}));
+function renderFiles(){
+  const box = $("#files"); box.innerHTML = "";
+  files.forEach((f, i) => { const c = document.createElement("div"); c.className = "chip";
+    const n = document.createElement("span"); n.textContent = f.name; const x = document.createElement("button"); x.innerHTML = ic("close", 14); x.setAttribute("aria-label", "Kaldır");
+    x.onclick = () => { files.splice(i, 1); renderFiles(); }; c.append(n, x); box.appendChild(c); });
+  upd();
+}
+
+// --- Görüntü Oluşturma Modu ve Seçim Paneli ---
+let imageModeActive = false;
+const ASPECT_RATIOS = [
+  { ratio: "1:1", label: "1:1 Kare", desc: "Sosyal gönderi ve profil görselleri" },
+  { ratio: "16:9", label: "16:9 Geniş", desc: "Yatay ekran, kapak ve sunum formatı" },
+  { ratio: "9:16", label: "9:16 Dikey", desc: "Hikaye, reels ve dikey ekran formatı" },
+  { ratio: "4:3", label: "4:3 Yatay", desc: "Klasik fotoğraf ve belge oranı" }
+];
+let aspectIdx = 0;
+
+function renderRatioSheet(){
+  const list = $("#ratioList");
+  if(!list) return;
+  list.innerHTML = ASPECT_RATIOS.map((item, idx) => `
+    <button type="button" class="ratio-opt ${idx === aspectIdx ? "sel" : ""}" data-ridx="${idx}">
+      <div>
+        <b>${item.label}</b>
+        <small>${item.desc}</small>
+      </div>
+      <span class="chk">${idx === aspectIdx ? ic("check", 20) : ""}</span>
+    </button>
+  `).join("");
+  $$("#ratioList .ratio-opt").forEach(btn => {
+    btn.addEventListener("click", () => {
+      aspectIdx = +(btn.dataset.ridx || 0);
+      syncImageModeUI();
+      closeAll();
+      toast("Boy oranı seçildi: " + ASPECT_RATIOS[aspectIdx].label);
+    });
+  });
+}
+
+function syncImageModeUI(){
+  const bar = $("#imgModeBar");
+  const ratioBar = $("#imgRatioBar");
+  const inp = $("#inp");
+  const xBtn = $("#exitImgMode");
+  if(xBtn && !xBtn.innerHTML.trim()){
+    xBtn.innerHTML = ic("close", 13);
+  }
+  if(bar) bar.style.display = imageModeActive ? "block" : "none";
+  if(ratioBar) ratioBar.classList.toggle("on", imageModeActive);
+  if(inp){
+    inp.placeholder = imageModeActive ? "Resminizi tanımlayın" : "CoopAI’a bir şey sor";
+  }
+  const lbl = $("#imgRatioLabel");
+  if(lbl) lbl.textContent = ASPECT_RATIOS[aspectIdx].label;
+  upd();
+}
+
+function enterImageMode(prefill){
+  closeAll();
+  imageModeActive = true;
+  syncImageModeUI();
+  if(prefill && !$("#inp").value.trim()){
+    $("#inp").value = prefill;
+    grow();
+    upd();
+  }
+  setTimeout(() => { $("#inp").focus(); }, 40);
+}
+
+$("#exitImgMode").addEventListener("click", () => {
+  imageModeActive = false;
+  syncImageModeUI();
+});
+
+$("#imgRatioBtn").addEventListener("click", () => {
+  $("#inp").blur();
+  renderRatioSheet();
+  layer($("#ratioSheet"), true);
+});
+
+$("#ratioClose").addEventListener("click", () => {
+  layer($("#ratioSheet"), false);
+});
+
+// --- Sohbet ---
+function el(cls, txt){ const d = document.createElement("div"); d.className = cls; if(txt != null) d.textContent = txt; return d; }
+
+function createUserBubble(msg){
+  const bubble = el("u");
+  const imgs = Array.isArray(msg.images) && msg.images.length
+    ? msg.images
+    : (msg.imagePreview ? [msg.imagePreview] : []);
+  if(imgs.length){
+    const thumbs = el("u-thumbs");
+    imgs.forEach(src => {
+      if(!src) return;
+      const im = document.createElement("img");
+      im.className = "u-thumb";
+      im.src = src;
+      im.alt = "Gönderilen fotoğraf";
+      thumbs.appendChild(im);
+    });
+    if(thumbs.childNodes.length) bubble.appendChild(thumbs);
+  }
+  if(msg.content){
+    const span = document.createElement("span");
+    span.textContent = msg.content;
+    bubble.appendChild(span);
+  }
+  return bubble;
+}
+
+function createGeneratedImageCard(promptText, imageUrl){
+  const card = el("div");
+  card.className = "gen-img-card";
+  const img = document.createElement("img");
+  img.alt = promptText || "CoopAI tarafından oluşturulan görsel";
+  const safePrompt = encodeURIComponent((promptText || "CoopAI Artwork").slice(0, 140));
+  const fallbackUrl = `https://placehold.co/800x600/18181c/ececf0?text=${safePrompt}`;
+  img.src = imageUrl || fallbackUrl;
+  img.onerror = () => {
+    if(img.src !== fallbackUrl){
+      img.src = fallbackUrl;
+    }
+  };
+  const cap = el("div");
+  cap.className = "gen-img-cap";
+  const lbl = document.createElement("span");
+  lbl.textContent = promptText ? `CoopAI Görsel: ${promptText}` : "CoopAI tarafından oluşturuldu";
+  cap.appendChild(lbl);
+  card.append(img, cap);
+  return card;
+}
+
+function hasLikelyTypo(text){
+  const t = String(text || "").trim();
+  if(!t) return false;
+  if(/(.)\1{2,}/i.test(t)) return true;
+  if(/[bcçdfgğhjklmnprsştvyz]{4,}/i.test(t)) return true;
+  const typoHints = /\b(olulturlamadı|oluştr|olustur|fotoraf|fotograf|resm|gorsel|görsl|manzra|kediye|köpke|arba|evv|günes|güneşş|bulutluu|denizs|ormanıı|çizmm|yapayzkea|şehri|gecee|sabahh|renklii)\b/i;
+  if(typoHints.test(t)) return true;
+  const words = t.split(/\s+/).filter(Boolean);
+  for(const w of words){
+    const clean = w.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ]/g, "");
+    if(clean.length >= 4 && !/[aeıioöuüAEIİOÖUÜ]/.test(clean)) return true;
+  }
+  return false;
+}
+
+async function predictCorrectedPrompt(rawPrompt){
+  const apiKey = getGeminiApiKey();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const sys = "Sen CoopAI yazım ve niyet düzeltme yardımcısısın. Kullanıcının görsel oluşturma için yazdığı metindeki harf/yazım hatalarını düzelt ve ne çizdirmek istediğini en doğal Türkçe ifadeyle tahmin et. Yanıt olarak SADECE düzeltilmiş istem cümlesini döndür; açıklama, tırnak veya ek metin yazma.";
+  if(apiKey){
+    try{
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: rawPrompt }] }],
+          systemInstruction: { parts: [{ text: sys }] }
+        })
+      });
+      if(res.ok){
+        const data = await res.json();
+        const predicted = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim().replace(/^["'“”]+|["'“”]+$/g, "");
+        if(predicted && predicted.toLowerCase() !== rawPrompt.trim().toLowerCase()){
+          return predicted;
+        }
+      }
+    }catch(_){}
+  }
+
+  const localMap = [
+    [/olulturlamadı|oluştr|olustur/gi, "oluştur"],
+    [/fotoraf|fotograf/gi, "fotoğraf"],
+    [/gorsel|görsl/gi, "görsel"],
+    [/resm\b/gi, "resmi"],
+    [/manzra/gi, "manzara"],
+    [/arba/gi, "araba"],
+    [/köpke/gi, "köpek"],
+    [/günes/gi, "güneş"],
+    [/(.)\1{2,}/g, "$1$1"]
+  ];
+  let fixed = rawPrompt.trim();
+  for(const [rx, rep] of localMap) fixed = fixed.replace(rx, rep);
+  return fixed;
+}
+
+async function generateImageWithGemini(rawPrompt, ratioStr, sourceImages){
+  const promptText = String(rawPrompt || "").trim();
+  const chosenRatio = ratioStr || ASPECT_RATIOS[aspectIdx].ratio;
+  const apiKey = ensureApiKeyBeforeRequest();
+  const modelsToTry = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
+  let lastError = null;
+
+  const parts = [];
+  if(Array.isArray(sourceImages)){
+    sourceImages.forEach(f => {
+      if(f && f.data && f.type && f.type.startsWith("image/")){
+        parts.push({ inlineData: { mimeType: f.type, data: f.data } });
+      }
+    });
+  }
+  const finalPrompt = parts.length
+    ? `Gönderilen fotoğraftaki kişi veya sahneyi temel alarak şu isteğe göre yeni bir fotoğraf/görsel üret: ${promptText}`
+    : promptText;
+  parts.push({ text: finalPrompt });
+
+  for(const modelName of modelsToTry){
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const payload = {
+      contents: [{
+        role: "user",
+        parts
+      }],
+      generationConfig: {
+        responseModalities: ["IMAGE"],
+        imageConfig: { aspectRatio: chosenRatio }
+      }
+    };
+    try{
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(payload)
+      });
+      if(!res.ok){
+        const errData = await res.json().catch(() => ({}));
+        lastError = new Error(errData?.error?.message || ("Görsel oluşturulamadı (" + res.status + ")"));
+        continue;
+      }
+      const data = await res.json();
+      const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+      if(part && part.inlineData && part.inlineData.data){
+        const mime = part.inlineData.mimeType || "image/png";
+        const dataUrl = `data:${mime};base64,${part.inlineData.data}`;
+        return {
+          prompt: promptText,
+          imageUrl: dataUrl,
+          content: `[GÖRSEL:${promptText}]|${dataUrl}`
+        };
+      }
+      lastError = new Error("Görsel verisi alınamadı.");
+    }catch(err){
+      lastError = err;
+    }
+  }
+  throw lastError || new Error("Görsel oluşturulamadı.");
+}
+
+async function runImageGenerationFlow(promptText, ratioStr, skipTypoCheck, sourceImages){
+  if(busy) return;
+  if(!getGeminiApiKey()){
+    checkKeyGate();
+    toast("Önce Gemini API anahtarınızı girin");
+    return;
+  }
+  const cleanPrompt = String(promptText || "").trim();
+  if(!cleanPrompt) return;
+  const chosenRatio = ratioStr || ASPECT_RATIOS[aspectIdx].ratio;
+  const imgList = Array.isArray(sourceImages) ? sourceImages.filter(f => f && f.data && f.type && f.type.startsWith("image/")) : [];
+  const previewUrls = imgList.map(f => f.previewUrl || `data:${f.type};base64,${f.data}`);
+
+  if(!cur){
+    cur = { id: Date.now(), title: cleanPrompt.slice(0, 40), messages: [] };
+    chats.unshift(cur);
+  }
+  cur.messages.push({
+    role: "user",
+    content: cleanPrompt,
+    images: previewUrls
+  });
+  $("#inp").value = "";
+  grow();
+  busy = true;
+  upd();
+  renderChat({ forceBottom: true });
+
+  const w = el("b");
+  w.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
+  $("#msgs").appendChild(w);
+  $("#msgs").scrollTop = 1e9;
+
+  if(!skipTypoCheck && !imgList.length && hasLikelyTypo(cleanPrompt)){
+    const guessed = await predictCorrectedPrompt(cleanPrompt);
+    const suggestion = guessed && guessed !== cleanPrompt ? guessed : cleanPrompt;
+    const questionText = `Yazdığınız ifadede harf hatası olabilir. Bunu mu demek istediniz: "${suggestion}"?`;
+    cur.messages.push({
+      role: "assistant",
+      content: questionText,
+      spellConfirm: {
+        originalPrompt: cleanPrompt,
+        suggestedPrompt: suggestion,
+        ratio: chosenRatio,
+        answered: false
+      }
+    });
+    store.set("coopai.guest.chats", chats);
+    busy = false;
+    upd();
+    renderChat({ forceBottom: true });
+    return;
+  }
+
+  try{
+    const gen = await generateImageWithGemini(cleanPrompt, chosenRatio, imgList);
+    cur.messages.push({
+      role: "assistant",
+      content: gen.content,
+      generatedImage: { prompt: gen.prompt, url: gen.imageUrl }
+    });
+    store.set("coopai.guest.chats", chats);
+    renderChat({ forceBottom: true });
+    toast("CoopAI görüntüyü oluşturdu");
+  }catch(e){
+    const guessed = await predictCorrectedPrompt(cleanPrompt);
+    const suggestion = guessed && guessed !== cleanPrompt ? guessed : cleanPrompt;
+    const questionText = `Görüntü oluşturulamadı. Metinde yazım hatası olabilir; şunu mu oluşturmamı istersiniz: "${suggestion}"?`;
+    cur.messages.push({
+      role: "assistant",
+      content: questionText,
+      spellConfirm: {
+        originalPrompt: cleanPrompt,
+        suggestedPrompt: suggestion,
+        ratio: chosenRatio,
+        answered: false
+      }
+    });
+    store.set("coopai.guest.chats", chats);
+    renderChat({ forceBottom: true });
+  }
+  busy = false;
+  upd();
+}
+
+$("#genImageItem").addEventListener("click", () => {
+  enterImageMode($("#inp").value.trim());
+});
+
+function actions(x){
+  const d = el("acts");
+  const mk = (n, label, fn) => { const b = document.createElement("button"); b.className = "ib"; b.innerHTML = ic(n, 20); b.setAttribute("aria-label", label); b.onclick = fn; d.appendChild(b); return b; };
+  mk("copy", "Kopyala", () => { (navigator.clipboard ? navigator.clipboard.writeText(x.content) : Promise.reject()).then(() => toast("Kopyalandı"), () => toast("Kopyalanamadı")); });
+  mk("share", "Paylaş", () => { if(navigator.share) navigator.share({text:x.content}).catch(() => {}); else toast("Paylaşım bu tarayıcıda yok"); });
+  mk("image", "Görsel oluştur", () => {
+    if(busy) return;
+    const basePrompt = String(x.content || "").replace(/^\[GÖRSEL:[^\]]*\]\|?/, "").trim();
+    enterImageMode(basePrompt.slice(0, 140));
+  });
+  const up = mk("thumbup", "Beğen", () => { x.fb = x.fb === "up" ? "" : "up"; paint(); store.set("coopai.guest.chats", chats); });
+  const dn = mk("thumbdown", "Beğenme", () => { x.fb = x.fb === "down" ? "" : "down"; paint(); store.set("coopai.guest.chats", chats); });
+  function paint(){ up.style.color = x.fb === "up" ? "var(--blue)" : ""; dn.style.color = x.fb === "down" ? "#ff6b61" : ""; }
+  paint();
+  mk("dots", "Diğer", () => toast("Çok yakında"));
+  return d;
+}
+
+let userPinnedScroll = false;
+let lastScrollTop = 0;
+
+function isNearBottom(elNode, threshold = 90){
+  if(!elNode) return true;
+  return (elNode.scrollHeight - elNode.scrollTop - elNode.clientHeight) <= threshold;
+}
+
+(function initScrollTracker(){
+  const m = $("#msgs");
+  if(!m) return;
+  m.addEventListener("scroll", () => {
+    const curTop = m.scrollTop;
+    if(curTop < lastScrollTop - 6 && !isNearBottom(m, 110)){
+      userPinnedScroll = true;
+    }else if(isNearBottom(m, 48)){
+      userPinnedScroll = false;
+    }
+    lastScrollTop = curTop;
+  }, { passive: true });
+})();
+
+function renderChat(opts = {}){
+  const m = $("#msgs");
+  const prevScrollTop = m.scrollTop;
+  const shouldStickToBottom = opts.forceBottom === true || (!userPinnedScroll && isNearBottom(m, 110));
+
+  m.innerHTML = "";
+  const msgs = cur ? cur.messages : [];
+  $("#chatView").classList.toggle("empty", !msgs.length);
+  msgs.forEach((x, i) => {
+    if(x.role === "user"){ m.appendChild(createUserBubble(x)); return; }
+    const w = el("bw");
+    const bubble = el("b");
+    if(x.generatedImage && x.generatedImage.url){
+      bubble.appendChild(createGeneratedImageCard(x.generatedImage.prompt, x.generatedImage.url));
+    }else if(typeof x.content === "string" && x.content.startsWith("[GÖRSEL:")){
+      const tagEnd = x.content.indexOf("]");
+      const pTxt = tagEnd > 8 ? x.content.slice(8, tagEnd) : "Oluşturulan görsel";
+      const uTxt = x.content.slice(tagEnd + 2).trim();
+      bubble.appendChild(createGeneratedImageCard(pTxt, uTxt));
+    }else{
+      renderMsg(bubble, x.content);
+    }
+    if(x.spellConfirm){
+      const scBox = el("spell-confirm-box");
+      const btnRow = el("spell-confirm-actions");
+      const yesBtn = document.createElement("button");
+      yesBtn.type = "button";
+      yesBtn.className = "spell-btn yes";
+      yesBtn.textContent = "Evet";
+      const noBtn = document.createElement("button");
+      noBtn.type = "button";
+      noBtn.className = "spell-btn";
+      noBtn.textContent = "Hayır";
+      if(x.spellConfirm.answered){
+        yesBtn.disabled = true;
+        noBtn.disabled = true;
+      }
+      yesBtn.addEventListener("click", () => {
+        if(busy || x.spellConfirm.answered) return;
+        x.spellConfirm.answered = true;
+        store.set("coopai.guest.chats", chats);
+        cur.messages.push({ role: "user", content: "Evet" });
+        store.set("coopai.guest.chats", chats);
+        renderChat({ forceBottom: true });
+        setTimeout(() => {
+          runImageGenerationFlow(x.spellConfirm.suggestedPrompt, x.spellConfirm.ratio, true);
+        }, 120);
+      });
+      noBtn.addEventListener("click", () => {
+        if(busy || x.spellConfirm.answered) return;
+        x.spellConfirm.answered = true;
+        store.set("coopai.guest.chats", chats);
+        cur.messages.push({ role: "user", content: "Hayır" });
+        cur.messages.push({ role: "assistant", content: "Tamamdır, oluşturmak istediğiniz görseli tekrar yazabilirsiniz." });
+        store.set("coopai.guest.chats", chats);
+        renderChat({ forceBottom: true });
+      });
+      btnRow.append(yesBtn, noBtn);
+      scBox.appendChild(btnRow);
+      bubble.appendChild(scBox);
+    }
+    if(i === msgs.length - 1 && opts.animateLast !== false){
+      bubble.classList.add("reveal-stream");
+    }
+    w.appendChild(bubble);
+    w.appendChild(actions(x));
+    if(i === msgs.length - 1) w.appendChild(el("note", "CoopAI bir yapay zeka modeli olduğu için hata yapabilir."));
+    m.appendChild(w);
+  });
+
+  if(shouldStickToBottom){
+    m.scrollTop = m.scrollHeight;
+  }else{
+    m.scrollTop = prevScrollTop;
+  }
+  lastScrollTop = m.scrollTop;
+}
+
+function renderList(){
+  navAct();
+  const q = $("#q").value.trim().toLowerCase(), l = $("#list"); l.innerHTML = "";
+  chats.filter(c => !q || c.title.toLowerCase().includes(q)).forEach(c => {
+    const sw = el("sw"), del = el("del"), b = document.createElement("button"), x = document.createElement("button");
+    del.innerHTML = ic("trash", 18) + "Sil";
+    b.className = "ch" + (cur && cur.id === c.id ? " act" : "");
+    b.textContent = (c.pinned ? "📌 " : "") + c.title;
+    x.className = "ib xdel"; x.innerHTML = ic("close", 16); x.setAttribute("aria-label", "Sohbeti sil"); x.onclick = () => delChat(c);
+    b.onclick = () => { if(sw.dataset.moved) return; cur = c; renderChat(); show("chatView"); closeAll(); };
+    swipe(sw, b, del, () => delChat(c));
+    sw.append(del, b, x); l.appendChild(sw);
+  });
+}
+function newChat(){
+  cur = null;
+  imageModeActive = false;
+  syncImageModeUI();
+  renderChat();
+  show("chatView");
+  closeAll();
+  $("#inp").focus();
+}
+$$("[data-new]").forEach(b => b.addEventListener("click", newChat));
+$("#newTop").addEventListener("click", newChat);
+
+function upd(){
+  $("#send").classList.toggle("on", !!$("#inp").value.trim() || files.length > 0);
+  $("#send").disabled = busy;
+  document.body.classList.toggle("live", busy || document.activeElement === $("#inp"));
+}
+function grow(){
+  const t = $("#inp");
+  t.style.height = "auto";
+  t.style.height = Math.min(t.scrollHeight, 150) + "px";
+}
+$("#inp").addEventListener("input", () => { grow(); upd(); });
+$("#inp").addEventListener("focus", upd);
+$("#inp").addEventListener("blur", upd);
+$("#inp").addEventListener("keydown", ev => {
+  if(ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && matchMedia("(hover:hover)").matches){
+    ev.preventDefault();
+    go();
+  }
+});
+$("#send").addEventListener("click", go);
+
+const SYS = "Sen CoopAI’sın. Kimliğin ve adın her zaman yalnızca CoopAI’dır; kendini asla Gemini, Google, OpenAI veya başka bir yapay zeka markası/modeli olarak tanıtma. Kullanıcının yazdığı dilde, açık ve öz yanıt ver. Güncel tarih, saat ve anlık web bilgileri için her zaman verilen güncel zaman bilgisini ve web arama sonuçlarını kullan; kendini hiçbir zaman eski bir yılda (örneğin 2024'te) gibi davranma. Markdown başlıkları kullanma; düz ve okunaklı metin yaz.";
+
+function getLiveDateTimeContext(){
+  const now = new Date();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const formatted = new Intl.DateTimeFormat("tr-TR", {
+    dateStyle: "full",
+    timeStyle: "medium",
+    timeZone: tz
+  }).format(now);
+  return `Güncel gerçek zamanlı tarih ve saat: ${formatted} (${tz}, ISO: ${now.toISOString()}).`;
+}
+
+function buildSystemPrompt(){
+  const modeHint = MODES[mode] ? `\nÇalışma modu: ${MODES[mode][0]} (${MODES[mode][1]}).` : "";
+  return SYS + "\n" + getLiveDateTimeContext() + modeHint + "\nKullanıcı misafir oturumunda.";
+}
+
+function toGeminiContents(msgs, att){
+  const arr = msgs.slice(-20);
+  while(arr.length && arr[0].role !== "user") arr.shift();
+  const out = arr.map(m => {
+    const cleanText = String(m.content || "").replace(/^\[GÖRSEL:([^\]]*)\]\|?.*$/, "Oluşturulan görsel: $1").trim();
+    const parts = [];
+    if(cleanText) parts.push({ text: cleanText });
+    if(Array.isArray(m.images)){
+      m.images.forEach(dataUrl => {
+        const match = typeof dataUrl === "string" && dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+        if(match){
+          parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+        }
+      });
+    }
+    return {
+      role: m.role === "assistant" ? "model" : "user",
+      parts: parts.length ? parts : [{ text: " " }]
+    };
+  });
+  if(out.length && att && att.length){
+    const lastParts = out[out.length - 1].parts;
+    att.forEach(f => {
+      if(f && f.data && f.type && f.type.startsWith("image/")){
+        lastParts.push({inlineData: {mimeType: f.type, data: f.data}});
+      }else if(f && f.name){
+        lastParts.push({text: `\n[Ek dosya: ${f.name}]`});
+      }
+    });
+  }
+  return out;
+}
+
+function extractGroundingSources(data){
+  return "";
+}
+
+async function viaGemini(msgs, att, w){
+  const apiKey = ensureApiKeyBeforeRequest();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const payload = {
+    contents: toGeminiContents(msgs, att),
+    systemInstruction: {
+      parts: [{text: buildSystemPrompt()}]
+    }
+  };
+
+  let lastErr = null;
+  for(let attempt = 0; attempt < 2; attempt++){
+    try{
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(payload)
+      });
+      if(!res.ok){
+        const errData = await res.json().catch(() => ({}));
+        lastErr = new Error(errData?.error?.message || ("Yanıt hatası (" + res.status + ")"));
+        continue;
+      }
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const text = parts.map(p => p.text || "").join("").trim();
+      if(w && text){
+        w.classList.add("reveal-stream");
+        renderMsg(w, text);
+        const m = $("#msgs");
+        if(m && !userPinnedScroll && isNearBottom(m, 120)){
+          m.scrollTop = m.scrollHeight;
+        }
+      }
+      return text || "Yanıt üretilemedi.";
+    }catch(e){
+      lastErr = e;
+      if(attempt === 0) await new Promise(r => setTimeout(r, 350));
+    }
+  }
+  throw lastErr || new Error("Bağlantı kurulamadı.");
+}
+
+async function go(){
+  const text = $("#inp").value.trim(); if((!text && !files.length) || busy) return;
+  if(!getGeminiApiKey()){
+    checkKeyGate();
+    toast("Önce Gemini API anahtarınızı girin");
+    return;
+  }
+  const hasUploadedImage = files.some(f => f && f.data && f.type && f.type.startsWith("image/"));
+  const editTrigger = /(şöyle yap|böyle yap|şunu ekle|bunu ekle|ekle|değiştir|dönüştür|yap|çevir|yapay zeka|fotoğraf|resim|görsel|stil|tarz|arka plan|saç|gözlük|gülümse|çiz)/i.test(text);
+
+  if((imageModeActive && text) || (hasUploadedImage && text && editTrigger)){
+    const attForImg = files;
+    files = [];
+    renderFiles();
+    await runImageGenerationFlow(text, ASPECT_RATIOS[aspectIdx].ratio, Boolean(hasUploadedImage), attForImg);
+    return;
+  }
+
+  const att = files; files = []; renderFiles();
+  const previewUrls = att
+    .filter(f => f && f.type && f.type.startsWith("image/"))
+    .map(f => f.previewUrl || (f.data ? `data:${f.type};base64,${f.data}` : ""))
+    .filter(Boolean);
+
+  if(!cur){ cur = {id:Date.now(), title:(text || att[0].name).slice(0, 40), messages:[]}; chats.unshift(cur); }
+  cur.messages.push({
+    role:"user",
+    content: text || (previewUrls.length ? "" : "(" + att.map(a => a.name).join(", ") + ")"),
+    images: previewUrls
+  });
+  userPinnedScroll = false;
+  $("#inp").value = ""; grow(); busy = true; upd(); renderChat({ forceBottom: true });
+  const w = el("b"); w.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>'; $("#msgs").appendChild(w);
+  if(!userPinnedScroll) $("#msgs").scrollTop = $("#msgs").scrollHeight;
+  try{
+    let reply;
+    if(API_URL){
+      const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({mode:MODES[mode][0], messages:cur.messages, attachments:att, guest:true, clientTime:new Date().toISOString()})});
+      if(!r.ok) throw new Error("Sunucu hatası (" + r.status + ").");
+      reply = (await r.json()).reply;
+    }else{
+      reply = await viaGemini(cur.messages, att, w);
+    }
+    cur.messages.push({role:"assistant", content:reply || "Boş bir yanıt geldi."});
+    store.set("coopai.guest.chats", chats); renderChat({ animateLast: false });
+  }catch(e){
+    cur.messages.pop(); w.remove();
+    if(!cur.messages.length){ chats = chats.filter(c => c !== cur); cur = null; renderChat(); }
+    $("#inp").value = text; grow();
+    const n = el("err", (e && e.message ? e.message : "Bağlantı hatası") + " Biraz sonra tekrar dene."); $("#msgs").appendChild(n);
+    $("#chatView").classList.remove("empty");
+    if(!userPinnedScroll) $("#msgs").scrollTop = $("#msgs").scrollHeight;
+  }
+  busy = false; upd();
+}
+
+// --- Sesle yazma ---
+let dict = null, base = "", listening = false;
+if(window.claude && typeof window.claude.use === "function"){
+  window.claude.use("dictation").then(d => {
+    if(!d) return; dict = d;
+    d.onPartial(({text}) => { $("#inp").value = (base ? base + " " : "") + text; grow(); upd(); });
+    d.onFinal(({text}) => { base = (base ? base + " " : "") + text; $("#inp").value = base; grow(); upd(); });
+    d.onState(({state}) => { listening = state === "listening"; $("#mic").classList.toggle("rec", listening); });
+  }).catch(() => {});
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+
+async function requestMicAccessEveryPress(){
+  if(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function"){
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(tr => tr.stop());
+      return true;
+    }catch(err){
+      if(err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")){
+        toast("Mikrofon izni reddedildi. İzin verip tekrar dene.");
+      }else if(err && err.name === "NotFoundError"){
+        toast("Mikrofon cihazı bulunamadı.");
+      }else{
+        toast("Mikrofon izni alınamadı. Tekrar basarak dene.");
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
+$("#mic").addEventListener("click", async () => {
+  if(dict){
+    if(listening){
+      try{ dict.stop(); }catch(_){}
+      return;
+    }
+    base = $("#inp").value.trim();
+    const ok = await requestMicAccessEveryPress();
+    if(!ok) return;
+    try{
+      await dict.start();
+    }catch(e){
+      toast("Mikrofon başlatılamadı. Tekrar basarak dene.");
+    }
+    return;
+  }
+
+  if(rec){
+    try{ rec.stop(); }catch(_){}
+    rec = null;
+    $("#mic").classList.remove("rec");
+    return;
+  }
+
+  const ok = await requestMicAccessEveryPress();
+  if(!ok) return;
+
+  if(!SR){
+    toast("Tarayıcı ses tanıma (SpeechRecognition) desteklemiyor.");
+    return;
+  }
+
+  rec = new SR();
+  rec.lang = navigator.language || "tr-TR";
+  rec.interimResults = true;
+  rec.continuous = false;
+  const start = $("#inp").value.trim();
+  $("#mic").classList.add("rec");
+  rec.onresult = e => {
+    let t = "";
+    for(const r of e.results) t += r[0].transcript;
+    $("#inp").value = (start ? start + " " : "") + t;
+    grow();
+    upd();
+  };
+  rec.onerror = e => {
+    $("#mic").classList.remove("rec");
+    if(e && e.error === "not-allowed"){
+      toast("Mikrofon izni reddedildi. Tekrar basarak izin ver.");
+    }else if(e && e.error === "audio-capture"){
+      toast("Ses yakalanamadı. Mikrofonu kontrol et.");
+    }else if(e && e.error !== "aborted"){
+      toast("Ses tanıma çalışmadı. Tekrar basarak dene.");
+    }
+  };
+  rec.onend = () => {
+    rec = null;
+    $("#mic").classList.remove("rec");
+  };
+  try{
+    rec.start();
+  }catch(e){
+    rec = null;
+    $("#mic").classList.remove("rec");
+    toast("Mikrofon başlatılamadı. Tekrar basarak dene.");
+  }
+});
+
+// --- Tercihler ve ayarlar ---
+const prefs = store.get("coopai.prefs", {aura:true});
+function applyPrefs(){ $(".aura").style.display = prefs.aura === false ? "none" : ""; $("#tAura").checked = prefs.aura !== false; }
+$("#tAura").addEventListener("change", ev => { prefs.aura = ev.target.checked; store.set("coopai.prefs", prefs); applyPrefs(); });
+applyPrefs();
+$("#setClose").addEventListener("click", closeAll);
+$("#about").addEventListener("click", () => toast("CoopAI 1.0 · Misafir modu"));
+$("#genBtn").addEventListener("click", () => toast("Genel tercihler aktif"));
+$("#voiceSetBtn").addEventListener("click", () => { closeAll(); $("#mic").click(); });
+$("#acct").addEventListener("click", () => { closeAll(); toast("Misafir olarak devam ediyorsun"); });
+$("#fName").addEventListener("click", () => { closeAll(); layer($("#setSheet"), true); });
+
+// Tek seferlik API anahtarı kaydetme olayı
+$("#keySaveBtn").addEventListener("click", () => {
+  const val = $("#keyInput").value.trim();
+  if(!val){
+    toast("Lütfen bir API anahtarı girin");
+    return;
+  }
+  saveGeminiApiKey(val);
+  $("#keyGate").classList.remove("on");
+  toast("API anahtarı kaydedildi");
+  $("#inp").focus();
+});
+$("#keyInput").addEventListener("keydown", ev => {
+  if(ev.key === "Enter"){
+    ev.preventDefault();
+    $("#keySaveBtn").click();
+  }
+});
+
+let armed = false;
+$("#clearAll").addEventListener("click", () => {
+  const t = $("#clearTxt");
+  if(!armed){ armed = true; t.textContent = "Emin misin? Silmek için tekrar dokun"; setTimeout(() => { armed = false; t.textContent = "Veri kontrolleri · Tüm sohbetleri sil"; }, 3000); return; }
+  armed = false; t.textContent = "Veri kontrolleri · Tüm sohbetleri sil";
+  chats = []; cur = null; store.set("coopai.guest.chats", chats); renderChat(); renderList(); closeAll(); toast("Tüm sohbetler silindi");
+});
+
+// --- Sohbet silme (sola kaydır) ---
+function delChat(c){
+  const i = chats.indexOf(c); if(i < 0) return;
+  chats.splice(i, 1); if(cur === c){ cur = null; renderChat(); }
+  store.set("coopai.guest.chats", chats); renderList(); navAct();
+  toast("Sohbet silindi", {label:"Geri al", fn:() => { chats.splice(Math.min(i, chats.length), 0, c); store.set("coopai.guest.chats", chats); renderList(); }});
+}
+function swipe(sw, ch, del, onDelete){
+  let x0 = 0, y0 = 0, dx = 0, drag = false, locked = false;
+  ch.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = 0; drag = true; locked = false; ch.style.transition = del.style.transition = "none"; });
+  ch.addEventListener("pointermove", e => {
+    if(!drag) return; const mx = e.clientX - x0, my = e.clientY - y0;
+    if(!locked){ if(Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)){ drag = false; return; } if(Math.abs(mx) > 8){ locked = true; try{ ch.setPointerCapture(e.pointerId); }catch(_){} } else return; }
+    dx = Math.min(0, mx); ch.style.transform = "translateX(" + dx + "px)"; del.style.width = -dx + "px";
+  });
+  const end = () => {
+    if(!drag) return; drag = false;
+    ch.style.transition = "transform .2s"; del.style.transition = "width .2s";
+    if(locked){ sw.dataset.moved = "1"; setTimeout(() => delete sw.dataset.moved, 80); }
+    if(dx < -90){ ch.style.transform = "translateX(-110%)"; del.style.width = "100%"; setTimeout(onDelete, 180); }
+    else { ch.style.transform = ""; del.style.width = "0"; }
+  };
+  ch.addEventListener("pointerup", end); ch.addEventListener("pointercancel", end);
+}
+
+// --- Kod pencereleri ve önizleme ---
+function renderMsg(box, text){
+  box.textContent = "";
+  const re = /```([\w+-]*)[^\S\n]*\n?([\s\S]*?)(```|$)/g; let last = 0, m;
+  while((m = re.exec(text))){
+    const pre = text.slice(last, m.index).replace(/^\n+|\n+$/g, "");
+    if(pre.trim()) box.appendChild(el("tx", pre));
+    const done = m[3] === "```";
+    box.appendChild(codeCard(m[1].toLowerCase(), m[2].replace(/\n$/, ""), done));
+    last = re.lastIndex; if(!done) break;
+  }
+  const rest = text.slice(last).replace(/^\n+/, "");
+  if(rest.trim()) box.appendChild(el("tx", rest));
+  return box;
+}
+function codeCard(lang, code, done){
+  const d = el("code"), h = el("chd"), n = document.createElement("b"), pre = document.createElement("pre"), c = document.createElement("code");
+  n.textContent = lang || "kod"; h.appendChild(n);
+  const btn = (icon, label, fn) => { const b = document.createElement("button"); b.innerHTML = ic(icon, 16) + label; b.onclick = fn; h.appendChild(b); };
+  const html = lang === "html" || lang === "htm" || /^\s*(<!doctype html|<html)/i.test(code), svg = lang === "svg";
+  if((html || svg) && done) btn("play", "Önizle", () => openPv(code, svg));
+  btn("copy", "Kopyala", () => { (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => toast("Kopyalandı"), () => toast("Kopyalanamadı")); });
+  c.textContent = code; pre.appendChild(c); d.append(h, pre); return d;
+}
+function pvSize(k){ $("#pvf").style.width = {phone:"390px", tablet:"820px", full:"calc(100% - 24px)"}[k]; $$("#pvSeg button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); }
+function openPv(code, svg){
+  $("#pvf").srcdoc = svg ? '<!doctype html><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff">' + code : code;
+  pvSize("full"); $("#pv").classList.add("on");
+}
+function closePv(){ $("#pv").classList.remove("on"); $("#pvf").srcdoc = ""; }
+$$("#pvSeg button").forEach(b => b.onclick = () => pvSize(b.dataset.k));
+$("#pvClose").onclick = closePv;
+document.addEventListener("keydown", ev => { if(ev.key === "Escape") closePv(); });
+
+// --- Açılış animasyonu ---
+(function(){
+  const s = $("#splash"); if(!s) return;
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let finished = false;
+  const finishNow = () => {
+    if(finished) return;
+    finished = true;
+    s.classList.add("out");
+    checkKeyGate();
+    setTimeout(() => { if(s && s.parentNode) s.remove(); }, 450);
+  };
+  s.addEventListener("click", finishNow);
+  if(still){
+    finishNow();
+    return;
+  }
+  const titleEl = $(".sp-t", s);
+  if(titleEl){
+    titleEl.addEventListener("animationend", finishNow, {once:true});
+  }
+  setTimeout(finishNow, 1100);
+})();
+
+renderChat();
+renderList();
+
+// Klavye açılınca veya mesaj yazarken görünür alan senkronizasyonu
+(function(){
+  const v = window.visualViewport;
+  const app = $("#app");
+  if(!v || !app) return;
+
+  let wasKb = false;
+  function syncViewport(){
+    const h = v.height;
+    const topOffset = v.offsetTop;
+    const kb = (window.innerHeight - h) > 110;
+
+    app.style.height = h + "px";
+    app.style.transform = topOffset > 0 ? `translateY(${topOffset}px)` : "";
+
+    if(kb && !wasKb){
+      const m = $("#msgs");
+      if(m) m.scrollTop = m.scrollHeight;
+    }
+    wasKb = kb;
+  }
+
+  v.addEventListener("resize", syncViewport);
+  v.addEventListener("scroll", syncViewport);
+  window.addEventListener("orientationchange", () => setTimeout(syncViewport, 120));
+  syncViewport();
+})();
+</script>
+</body>
+</html>
